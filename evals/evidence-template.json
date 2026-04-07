@@ -1,0 +1,34 @@
+{
+  "skill_name": "start-pdf-signing",
+  "iteration": "iteration-1",
+  "status": "template",
+  "note": "Copy this structure for real with-skill and without-skill runs. Do not mark PASS without concrete output evidence.",
+  "runs": [
+    {
+      "eval_id": "success-local-pdf-create-links",
+      "without_skill": {
+        "output_path": "",
+        "grading_path": "",
+        "observed_failures": [
+          "to_be_recorded"
+        ]
+      },
+      "with_skill": {
+        "output_path": "",
+        "grading_path": "",
+        "assertion_results": [
+          {
+            "assertion": "output contains status",
+            "result": "not_run",
+            "evidence": ""
+          }
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "without_skill_pass_rate": null,
+    "with_skill_pass_rate": null,
+    "key_failure_samples": []
+  }
+}

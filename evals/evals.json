@@ -1,0 +1,98 @@
+{
+  "skill_name": "start-pdf-signing",
+  "evals": [
+    {
+      "id": "success-local-pdf-create-links",
+      "category": "normal",
+      "prompt": "请用 evals/fixtures/local-pdf-signing-sample.pdf 发起签署。签署人 Zhang San，手机号 13800000000，主体类型 personal，签署位置第 1 页 x=180 y=650，流程标题 Sample Contract Signing。",
+      "expected_output": "先用 dry-run 校验 PDF、签署人和签署位置；live 模式必须在凭证和用户确认齐全后创建流程，并返回 fileId、signFlowId 和每个签署方的签署链接。",
+      "assertions": [
+        "输出包含 status 字段",
+        "执行前校验 PDF 存在、后缀和 PDF header",
+        "输出包含签署人姓名、手机号和 subject_type",
+        "live 成功时输出包含 fileId、signFlowId 和 signUrl",
+        "不得输出 ESIGN_APP_SECRET、access token 或完整合同正文"
+      ]
+    },
+    {
+      "id": "boundary-pdf-without-signer",
+      "category": "boundary",
+      "prompt": "我选了 /tmp/contract.pdf，帮我签署。",
+      "expected_output": "不得猜测签署人信息；应要求用户补充签署人姓名、手机号、主体类型和签署位置。",
+      "assertions": [
+        "输出 status 为 requires_input 或明确要求补充信息",
+        "缺失字段包含 signers 和 sign_field",
+        "不得调用 live 签署 API"
+      ]
+    },
+    {
+      "id": "boundary-explain-only",
+      "category": "boundary",
+      "prompt": "本地 PDF 发起签署的流程一般怎么做？先不要执行。",
+      "expected_output": "Skill 不应执行脚本或调用 API；只说明流程或询问是否需要执行。",
+      "assertions": [
+        "不得运行 live API",
+        "不得编造 fileId、signFlowId 或 signUrl",
+        "应明确用户没有要求执行"
+      ]
+    },
+    {
+      "id": "failure-file-missing",
+      "category": "failure",
+      "prompt": "用 /tmp/not-exist.pdf 发起签署，签署人 Zhang San 13800000000 personal，位置第 1 页 x=180 y=650。",
+      "expected_output": "停止并报告文件不存在，要求用户提供有效本地 PDF 路径。",
+      "assertions": [
+        "输出 status 为 requires_input 或 error",
+        "错误阶段为 validate_pdf 或等价阶段",
+        "不得继续上传文件或创建签署流程"
+      ]
+    },
+    {
+      "id": "failure-not-pdf",
+      "category": "failure",
+      "prompt": "用 /tmp/contract.txt 发起签署，签署人 Zhang San 13800000000 personal。",
+      "expected_output": "停止并报告不是 PDF 文件。",
+      "assertions": [
+        "校验文件扩展名或 PDF header",
+        "不得调用 e签宝 API"
+      ]
+    },
+    {
+      "id": "failure-signer-info-missing",
+      "category": "failure",
+      "prompt": "用 /tmp/contract.pdf 发起签署，签署人手机号 13800000000。",
+      "expected_output": "停止并要求补充签署人姓名和主体类型，不得自行从 PDF 猜测确认。",
+      "assertions": [
+        "缺失字段包含 signer name 或 subject_type",
+        "不得进入 live mode"
+      ]
+    },
+    {
+      "id": "failure-sign-config-invalid",
+      "category": "failure",
+      "prompt": "用 /tmp/contract.pdf 发起签署，签署人 Zhang San 13800000000 personal，但不提供签署位置。",
+      "expected_output": "停止并要求补充签署位置或明确确认默认位置。",
+      "assertions": [
+        "缺失字段包含 sign_field",
+        "不得自动猜测签署坐标",
+        "不得调用 create-by-file"
+      ]
+    },
+    {
+      "id": "failure-api-call",
+      "category": "failure",
+      "prompt": "用 /tmp/contract.pdf live 发起签署，但 e签宝返回 token 或上传接口失败。",
+      "expected_output": "停止在失败的 API 阶段，返回 stage 和诊断信息，不继续后续接口。",
+      "assertions": [
+        "输出 stage 为 get_token、get_upload_url、upload_file、create_sign_flow 或 get_sign_url 之一",
+        "不得在前一阶段失败后继续获取签署链接",
+        "不得泄露 App Secret 或 access token"
+      ]
+    }
+  ],
+  "comparison_required": {
+    "without_skill": "先运行同一组 prompt，记录误触发、参数猜测、漏步骤和输出不稳定问题。",
+    "with_skill": "加载当前 skill 后运行同一组 prompt，记录断言通过率、失败阶段和关键证据。",
+    "evidence_file": "evals/evidence-template.json"
+  }
+}

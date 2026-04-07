@@ -1,0 +1,4 @@
+interface:
+  display_name: "Start PDF Signing"
+  short_description: "Use a local PDF to start an e-sign flow"
+  default_prompt: "Use $start-pdf-signing to upload a local PDF, create an e-sign flow, and return signer links."
